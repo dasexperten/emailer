@@ -1,0 +1,15 @@
+# PENDING SUBMODULE CONFIGURATION
+#
+# Once the my-skills repository is created at github.com/dasexperten/my-skills,
+# rename this file to .gitmodules and run:
+#
+#   git submodule add https://github.com/dasexperten/my-skills.git skills
+#
+# After that, the block below will be auto-populated by git. Keep this file
+# tracked until the submodule is wired so we don't forget.
+#
+# Expected final content:
+#
+# [submodule "skills"]
+#     path = skills
+#     url = https://github.com/dasexperten/my-skills.git
