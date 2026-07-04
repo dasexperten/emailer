@@ -1,5 +1,15 @@
 # emailer
 
+## 🎨 Design System — MANDATORY
+
+All Das Experten design principles live in [`Design/`](./Design/) — brand voice, color palette, typography, spacing, components, casing rules.
+
+- [`Design/README.md`](./Design/README.md) — the design system source of truth
+- [`Design/colors_and_type.css`](./Design/colors_and_type.css) — ready-to-use CSS design tokens
+
+**Rule for humans and AI agents:** any UI, page, banner, document, or visual output produced from this repo MUST follow these principles. Consult `Design/` before styling anything.
+
+
 A Google Apps Script web app that turns a single JSON call into a fully-formed
 email — either a brand new message or a reply inside an existing Gmail thread.
 It is one of the three pillars of the Das Experten ecosystem (alongside
