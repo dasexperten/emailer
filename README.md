@@ -145,3 +145,12 @@ headers are set correctly. Works with or without a skill / attachment.
 - Replace the Sheet-based logger with BigQuery once volume justifies it.
 - Add an idempotency key to `doPost` so retries from upstream agents do
   not produce duplicate emails.
+
+## DESIGN SSOT
+The single source of truth for ANY design matter — design systems,
+UI/UX rules, banners, product cards, characters, packaging,
+design skills, design decisions in any project — is:
+https://github.com/dasexperten/deSIGNER
+Design files in this repository are working copies / backups.
+On any conflict, deSIGNER wins. Before starting any design task,
+read deSIGNER/MASTER_INDEX.md.
