@@ -1,6 +1,6 @@
 ---
 name: emailer
-description: Das Experten universal email delivery gate — the ONLY outbound path, via Resend API (apex dasexperten.com human mail, my.dasexperten.com system mail; inbound archives to R2). ALWAYS trigger when user asks to send/draft email ("отправь письмо", "напиши и отправь", "шли по почте", "send email", "email this to", "отправь презентацию/инвойс/контракт клиенту"), OR via inter-skill gate [[GATE: emailer]] from any skill producing email output (sales-hunter, personizer, invoicer, logist, legalizer, das-presenter, ugc-master, review-master, seo-master). Handles attachments (base64 or R2 links), virtual-staff persona resolution, mandatory pre-send confirmation gate (full email shown, waits for explicit "ок"/"шли"/"send"). Fire immediately on trigger.
+description: Das Experten universal email delivery gate — the ONLY outbound path, via Resend API (apex dasexperten.com human mail, my.dasexperten.com system mail; inbound archives to R2). ALWAYS trigger when user asks to send/draft email ("отправь письмо", "напиши и отправь", "шли по почте", "send email", "email this to", "отправь презентацию/инвойс/контракт клиенту"), OR via inter-skill gate [[GATE: emailer]] from any skill that needs outbound mail (personizer, invoicer, logist, legalizer, das-presenter, ugc-master, review-master, seo-master, XA/outreach). **sales-hunter is NOT linked and is NEVER auto-invoked for email.** Handles attachments (base64 or R2 links), virtual-staff persona resolution, mandatory pre-send confirmation gate (full email shown, waits for explicit "ок"/"шли"/"send"). Fire immediately on trigger.
 ---
 
 # EMAILER v4.0 — Cloudflare + Resend only
@@ -10,18 +10,18 @@ description: Das Experten universal email delivery gate — the ONLY outbound pa
 > (приём + архив R2) и Resend (отправка). Прежний SKILL.md v3.x — архив,
 > его Apps Script/GCP/OAuth-секции больше не действуют.
 
-Das Experten universal email delivery gate. Fire immediately when the user asks to send/draft email, or via `[[GATE: emailer]]` from any skill (sales-hunter, personizer, invoicer, logist, legalizer, das-presenter, ugc-master, review-master, etc.).
+Das Experten universal email delivery gate. Fire immediately when the user asks to send/draft email, or via `[[GATE: emailer]]` from any skill that needs mail (personizer, invoicer, logist, legalizer, das-presenter, ugc-master, review-master, XA/outreach, etc.). **sales-hunter is separate — only if Owner names it.**
 
 **Direct triggers:** «отправь письмо», «напиши и отправь», «шли по почте», "send email", "email this to", «отправь презентацию/инвойс/контракт/PL клиенту», any outbound email/draft/reply request.
 
-**Gate triggers:** `[[GATE: emailer]]` after invoicer (PDF), das-presenter (PPTX), legalizer (contract/annex), sales-hunter (first touch), personizer (follow-up), logist (shipping docs).
+**Gate triggers:** `[[GATE: emailer]]` after invoicer (PDF), das-presenter (PPTX), legalizer (contract/annex), personizer (follow-up), logist (shipping docs), XA/GEO outreach drafts. **Not** after sales-hunter unless Owner explicitly ordered a sales-hunter task *and* a separate emailer send.
 
 ---
 
 ## LAZY-LOAD ROUTER
 
 ### references/virtual-staff.md (router) + per-inbox sub-references
-Load router when: "sign as", «пиши от имени», «от кого письмо», persona not pre-named, «кто подписывает». Router resolves inbox → load only the matching sub-reference from `references/virtual-staff/` (eurasia, emea, sales, support, asean, marketing, partnerships, hello). Do NOT preload; do NOT load for plain sends.
+Load router when: "sign as", «пиши от имени», «от кого письмо», persona not pre-named, «кто подписывает». Router resolves inbox → load only the matching sub-reference from `references/virtual-staff/` (eurasia, emea, sales, support, asean, marketing, partnerships, hello, agents). Do NOT preload; do NOT load for plain sends.
 
 ### references/inbox-cleanup.md — ⚠️ LEGACY
 Applies ONLY to the personal Gmail `dasexperten@gmail.com` (Gmail MCP). Corporate mail is NOT in Gmail anymore — cleanup patterns there не применимы. Load only for personal-Gmail cleanup requests.
@@ -31,6 +31,9 @@ Applies ONLY to the personal Gmail `dasexperten@gmail.com` (Gmail MCP). Corporat
 ## 0.0. EXCLUSIVITY LOCK — non-negotiable
 
 This skill is THE ONLY path for any outbound email from any Das Experten operation.
+**sales-hunter (Owner rule):** **Отдельный скилл поиска клиентов** — not a mailer, not a presenter. Run only when Owner names sales-hunter. It may hand off to **das-presenter** (deck), **emailer** (send via virtual-staff / ALLOWED_FROM), **personizer**, etc. **Send always = this emailer skill only.**
+
+**sales-hunter (Owner rule):** NEVER execute sales-hunter unless the user/Owner explicitly asks for sales-hunter by name. sales-hunter is NOT a mailer and is NOT part of the emailer path. Outbound mail = this skill only.
 
 **FORBIDDEN — never use for ANY corporate email operation:**
 ❌ Apps Script Web App (`script.google.com/macros/.../exec`) — DECOMMISSIONED 2026-07-11.
@@ -109,9 +112,22 @@ Auth: `Authorization: Bearer re_…`. На 401/403 — стоп, назвать 
 | `partnerships@dasexperten.com` | SEO/GEO-аутрич: линкбилдинг, гостевые публикации, PR-питчи, каталоги, affiliate, контент-партнёрства | `virtual-staff/partnerships.md` |
 | `hello@dasexperten.com` | Тёплый фронт бренда: регистрации в каталогах/агрегаторах, переписка с владельцами сайтов, первое касание вне sales-контекста | `virtual-staff/hello.md` |
 
+**Именные (Founding Ten department heads, апекс dasexperten.com — 5 из 10, Owner decision 2026-07-13):**
+
+| Address | Purpose | Virtual staff |
+|---|---|---|
+| `lauda@dasexperten.com` | Head of Commerce — сделки/дистрибьюторы, которыми владеет Lauda Briana | `virtual-staff/agents.md` |
+| `roberta@dasexperten.com` | Head of Content — SEO/гостевые публикации/контент-партнёрства уровня head | `virtual-staff/agents.md` |
+| `marika@dasexperten.com` | Head of Brand — креативные/брендовые коллаборации | `virtual-staff/agents.md` |
+| `valentina@dasexperten.com` | Head of Legal — контракты/NDA (legalizer) | `virtual-staff/agents.md` |
+| `justina@dasexperten.com` | Head of Finance — инвойсы/юнит-экономика (invoicer) | `virtual-staff/agents.md` |
+
+Именной ящик = фиксированное реальное имя, без gender-mirror замены. Остальные пять Founding Ten (`lena@`, `alexandra@`/`sasha@`, `mina@`, `zina@`, `maya@`) — **reserved, ящик не провижен**, не использовать как `from`.
+
 **Системные (my.dasexperten.com, Resend-verified):** `orders@`, `forms@`, `no-reply@`, `notifications@`, `system@` — шлют ТОЛЬКО Workers по триггерам. Руками/skill'ом с них не отправлять.
 
 `marketing@`, `partnerships@`, `hello@` — добавлены 2026-07-13 решением Арама. ⚠️ До завершения инфраструктуры (CF Email Routing маршруты + Resend from-верификация, чеклист в Section 8 changelog) отправка с них ЗАПРЕЩЕНА — при запросе сообщить статус и предложить временный fallback sales@ (только с явного одобрения Арама).
+`lauda@`…`justina@` — апекс-домен уже verified в Resend (отдельная верификация адреса не нужна для отправки), но CF Email Routing (приём входящих на эти 5 адресов) не подтверждён в SECRETS/cloudflare.md — проверить перед тем, как обещать получателю ответ на этот адрес.
 
 Любой `from` вне реестра → отказ до отправки, спросить Арама.
 
@@ -168,7 +184,7 @@ Errors: 422 validation (поле в `message`) — исправить, повт�
 Calling skill даёт параметры Section 1 (можно локальные пути — emailer сам решает base64/R2). НЕ зовёт curl сам, НЕ обходит confirmation gate. Возврат: `resend_id` или ошибка; правки Арама — внутренний цикл emailer.
 
 ## 5. SKILL-SPECIFIC PATTERNS (unchanged intents, новый транспорт)
-invoicer → PDF-вложения, from sales@ или eurasia@ по языку; das-presenter → PPTX (обычно ссылкой, >10 MB), from sales@/emea@/asean@ по региону; legalizer → `legal: true`; sales-hunter → первый контакт, persona по virtual-staff; personizer → reply-цепочка через in_reply_to из R2-архива; logist → документы отгрузки; seo-master → линк-аутрич/PR-питчи, from partnerships@; ugc-master → блогерский бартер, from marketing@ (UGC override: женская персона); регистрации в каталогах/сайтовые запросы → from hello@.
+invoicer → PDF-вложения, from sales@ или eurasia@ по языку; das-presenter → PPTX (обычно ссылкой, >10 MB), from sales@/emea@/asean@ по региону; legalizer → `legal: true`; sales-hunter → **own client-hunt skill**; handoff → **das-presenter** (deck) / **emailer** (send + virtual-staff) / personizer → reply-цепочка через in_reply_to из R2-архива; logist → документы отгрузки; seo-master → линк-аутрич/PR-питчи, from partnerships@; ugc-master → блогерский бартер, from marketing@ (UGC override: женская персона); регистрации в каталогах/сайтовые запросы → from hello@.
 
 ## 6. INBOUND (справочно)
 Приём всех адресов: MX → CF Email Routing → worker dasoperator-api → R2 `self-learning` Inbox/<address>/received/. Чтение переписки — UI /emailer в Das Operator или чтение R2. Этот skill входящие не обрабатывает — только отправка.
@@ -180,6 +196,7 @@ invoicer → PDF-вложения, from sales@ или eurasia@ по языку; 
 - Ответ не склеился в тред у получателя → заполнены ли In-Reply-To/References из исходного письма (R2-запись, поле messageId).
 
 ## 8. CHANGELOG
+- **v4.2 (2026-07-16)** — ALLOWED_FROM +5 именных Founding Ten mailboxes: `lauda@` (Commerce), `roberta@` (Content), `marika@` (Brand), `valentina@` (Legal), `justina@` (Finance) — источник `dasexperten/organizacia` (Personnel SSOT). Новый sub-reference `virtual-staff/agents.md` (+ `agent-avatars.md` для avatar hard rule). Ранее эти файлы существовали только в копии скилла внутри `organizacia` и не были в реестре ALLOWED_FROM ни в одной рабочей копии — синхронизировано по всем зеркалам скилла.
 - **v4.1 (2026-07-13)** — SECURITY: живые Resend/R2 credentials вынесены из SKILL.md в SECRETS/ (GitHub push protection их блокировал — подтверждение аудита);  ALLOWED_FROM +3: marketing@ (восстановлен), partnerships@ (SEO/GEO-аутрич), hello@ (тёплый фронт). Новые sub-references: partnerships.md, hello.md; marketing.md реактивирован на собственный ящик. Инфра-чеклист до первой отправки: (1) CF Email Routing — маршруты приёма 3 адресов → dasoperator-api; (2) Resend — from-адреса на верифицированном апексе (домен уже verified, отдельная верификация адресов не нужна — проверить sending готовность); (3) снять ⚠️-блок в Section 2.2. До снятия блока отправка запрещена.
 - **v4.0 (2026-07-11)** — Cloudflare + Resend only. Apps Script/GCP/OAuth/emailer-bridge удалены. ALLOWED_FROM → 6 адресов апекса .com + системные my. Черновики = показ в чате. Reply через In-Reply-To. Virtual staff: +asean, dr.badalyan (только Арам), marketing@ декомиссован.
 - v3.2 (2026-05-11) — архивная версия (Apps Script), см. git-историю.
